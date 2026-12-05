@@ -12,62 +12,24 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-var accessKey = os.Getenv("Access_Key")
-var secretKey = os.Getenv("Secret_key")
-var EndPoint = os.Getenv("end")
-
-var s3Cred *ConnectCredentials
-
-func init() {
-
-	s, err := GenerateS3()
-	if err != nil {
-		panic(err)
-	}
-	s3Cred = s
-}
+const ErrorS3Credentials = "s3 requires access_key, secret_access_key, url and region"
+const ErrorConnectS3 = "can't connect to a _s3 server"
+const ErrorBucket = "a bucket wasn't created"
 
 type ConnectCredentials struct {
 	bucket string
 	conn   *s3.Client
 }
 
-func (receiver ConnectCredentials) getConnect() *s3.Client {
-	return receiver.conn
-}
-
-func (receiver ConnectCredentials) getBucket() string {
-	return receiver.bucket
-}
-
-func GenerateS3() (*ConnectCredentials, error) {
-	s, err := EstablishS3()
-	if err != nil {
-		return nil, err
-	}
-	buck := os.Getenv("BUCKET")
-	if buck == "" {
-		slog.Error("GenerateS3: a bucket is empty")
-		return nil, errors.New(ErrorBucket)
-	}
-	return &ConnectCredentials{
-		bucket: buck,
-		conn:   s,
-	}, nil
-}
-
-const ErrorS3Credentials = "the key wasn't created"
-const ErrorConnectS3 = "can't connect to a _s3 server"
-const ErrorBucket = "a bucket wasn't created"
-
-func EstablishS3() (*s3.Client, error) {
+func ConnectS3() (*ConnectCredentials, error) {
 	tr := &http.Transport{
 		MaxIdleConns:        200,
 		MaxIdleConnsPerHost: 300,
 		MaxConnsPerHost:     300,
 	}
-	if accessKey == "" || secretKey == "" {
-		slog.Error("EstablishS3: error either a secret key or an access key wasn't created")
+	var accessKey, secretKey, endpoint, region string
+	if accessKey, secretKey, endpoint, region = os.Getenv("access_key"), os.Getenv("secret_access_key"), os.Getenv("url"), os.Getenv("region"); accessKey == "" || secretKey == "" || endpoint == "" || region == "" {
+		slog.Error(ErrorS3Credentials)
 		return nil, errors.New(ErrorS3Credentials)
 	}
 	cfg, err := config.LoadDefaultConfig(context.Background(),
@@ -75,12 +37,21 @@ func EstablishS3() (*s3.Client, error) {
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(accessKey, secretKey, "")),
 		config.WithRetryMaxAttempts(6),
 		config.WithRetryMode("adaptive"),
-		config.WithRegion("ru-1"))
-	config.WithBaseEndpoint(EndPoint)
+		config.WithBaseEndpoint(endpoint),
+		config.WithRegion(region))
 	if err != nil {
 		slog.Error("EstablishS3:error to establish connect", "ERROR", err)
 		return nil, errors.New(ErrorConnectS3)
 	}
+
 	client := s3.NewFromConfig(cfg, func(options *s3.Options) {})
-	return client, nil
+	var bucket string
+	if bucket = os.Getenv("bucket"); bucket == "" {
+		slog.Error("Generate3: a bucket is empty")
+		return nil, errors.New(ErrorBucket)
+	}
+	return &ConnectCredentials{
+		bucket: bucket,
+		conn:   client,
+	}, nil
 }

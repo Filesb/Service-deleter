@@ -57,13 +57,9 @@ func (g *Goroutines) StartWaiting() {
 	g.wg.Wait()
 }
 
-func (g *Goroutines) Make(Handler MakerDeleter) (Waiter, Events, error) {
+func (g *Goroutines) Make(handler Delete) (Waiter, Events) {
 	g.ch = make(chan string, 20)
 	g.wg = &sync.WaitGroup{}
-	deleter, err := Handler.Make()
-	if err != nil {
-		return nil, nil, err
-	}
-	g.d = deleter
-	return g, g, nil
+	g.d = handler
+	return g, g
 }
