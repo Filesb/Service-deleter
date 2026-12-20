@@ -39,14 +39,13 @@ func (g *Goroutines) StartWaiting() {
 		go func(d Delete, errChan chan error) {
 			defer g.wg.Done()
 			for v := range g.ch {
-				err := d.Deleter(v)
+				err := g.d.Deleter(v)
 				if err != nil {
 					errChan <- err
 				}
 			}
 		}(g.d, g.errorChan)
 	}
-
 	g.wg.Add(1)
 	go func() {
 		for err := range g.errorChan {
