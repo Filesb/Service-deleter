@@ -3,7 +3,7 @@ package _redis
 import (
 	"DeleterServer/domain"
 	"context"
-	"log"
+	"log/slog"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -30,7 +30,7 @@ func NewRedisCatch(conn *redis.Client) *Catch {
 func (c *Catch) Start() {
 	PubSub := c.rdb.Subscribe(c.ctx, "__keyevent@0__:expired")
 	if _, err := PubSub.Receive(c.ctx); err != nil {
-		log.Fatal("Error to get confirmation", "Error", err)
+		slog.Error("Error to get confirmation", "ERROR", err)
 	}
 	defer PubSub.Close()
 	for msg := range PubSub.Channel() {
@@ -38,7 +38,7 @@ func (c *Catch) Start() {
 	}
 }
 
-func (c *Catch) Make(events domain.Events) (domain.Catcher, error) {
+func (c *Catch) Make(ctx context.Context, events domain.Events) (domain.Catcher, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Second)
 	c.ctx = ctx
 	c.cancel = cancel

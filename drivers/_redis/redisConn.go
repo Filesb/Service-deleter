@@ -20,11 +20,9 @@ func ConnectRedis() (*redis.Client, error) {
 		slog.Error("Error to parse a redis URL", "ERROR", err)
 		return nil, err
 	}
-	settings = &redis.Options{
-		DialerRetryTimeout: 110 * time.Millisecond,
-		ReadBufferSize:     15360,
-		WriteBufferSize:    7168,
-	}
+	settings.DialerRetryTimeout = 110 * time.Millisecond
+	settings.ReadBufferSize = 15360
+	settings.WriteBufferSize = 7168
 
 	return redis.NewClient(settings), nil
 }
